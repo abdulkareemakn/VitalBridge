@@ -6,6 +6,7 @@ class BloodCampCreate(BaseModel):
     name: str
     date: datetime.datetime
     area_id: int
+    manager_id: int
 
 
 class BloodCampRead(BaseModel):
@@ -13,3 +14,4 @@ class BloodCampRead(BaseModel):
     name: str
     date: datetime.datetime
     area_id: int
+    manager_id: int
