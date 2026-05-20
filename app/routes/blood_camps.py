@@ -8,7 +8,7 @@ router = APIRouter(prefix="/camps", tags=["Blood Camps"])
 
 @router.get("/", response_model=list[BloodCampRead])
 def list_blood_camps(db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute("SELECT * FROM blood_camp;")
     rows = cursor.fetchall()
     return rows
@@ -16,7 +16,7 @@ def list_blood_camps(db=Depends(get_db)):
 
 @router.get("/{camp_id}", response_model=BloodCampRead)
 def get_blood_camp(camp_id: int, db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute("SELECT * FROM blood_camp WHERE camp_id = %s;", (camp_id,))
     row = cursor.fetchone()
     return row
@@ -24,9 +24,9 @@ def get_blood_camp(camp_id: int, db=Depends(get_db)):
 
 @router.post("/", response_model=BloodCampRead)
 def create_blood_camp(camp: BloodCampCreate, db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute(
-        "INSERT INTO blood_camp (name, date, area_id, manager_id) OUTPUT INSERTED.* VALUES (%s, %s, %s, %s);",
+        "INSERT INTO blood_camp (name, date, area_id, manager_id) VALUES (%s, %s, %s, %s) RETURNING *;",
         (camp.name, camp.date, camp.area_id, camp.manager_id),
     )
     result = cursor.fetchone()

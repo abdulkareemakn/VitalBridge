@@ -1,10 +1,11 @@
 import datetime
 from typing import Optional
 from pydantic import BaseModel
-from app.schemas.enums import DonationSource, DonationStatus
+from app.schemas.enums import DonationSource, DonationStatus, BloodType
 
 class DonationCreate(BaseModel):
     donor_id: int
+    blood_type: BloodType
     request_id: Optional[int] = None
     camp_id: Optional[int] = None
     donation_source: DonationSource
@@ -15,6 +16,7 @@ class DonationCreate(BaseModel):
 class DonationRead(BaseModel):
     donation_id: int
     donor_id: int
+    blood_type: BloodType
     request_id: Optional[int] = None
     camp_id: Optional[int] = None
     donation_source: DonationSource

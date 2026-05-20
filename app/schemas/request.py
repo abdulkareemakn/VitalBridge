@@ -5,7 +5,6 @@ from app.schemas.enums import RequestStatus, UrgencyLevel, BloodType
 
 class RequestCreate(BaseModel):
     recipient_id: int
-    blood_type: BloodType
     date_requested: datetime.datetime
     urgency: UrgencyLevel
     units: int
@@ -19,7 +18,6 @@ class RequestUpdate(BaseModel):
 class RequestRead(BaseModel):
     request_id: int
     recipient_id: int
-    blood_type: BloodType
     date_requested: datetime.datetime
     urgency: UrgencyLevel
     units: int

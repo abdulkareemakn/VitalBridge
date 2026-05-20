@@ -13,7 +13,7 @@ router = APIRouter(prefix="/areas", tags=["areas"])
     description="Retrieve a list of all areas in the system.",
 )
 def list_areas(db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute("SELECT * FROM area;")
     rows = cursor.fetchall()
     return rows
@@ -21,7 +21,7 @@ def list_areas(db=Depends(get_db)):
 
 @router.get("/{area_id}", response_model=AreaRead)
 def get_area(area_id: int, db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute("SELECT * FROM area WHERE area_id = %s;", (area_id,))
     row = cursor.fetchone()
     return row
@@ -29,10 +29,10 @@ def get_area(area_id: int, db=Depends(get_db)):
 
 @router.post("/", response_model=AreaRead)
 def create_area(area: AreaCreate, db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute(
-        "INSERT INTO area (name) OUTPUT INSERTED.* VALUES (%s);",
-        (area.name,),
+        "INSERT INTO area (name, city, province) VALUES (%s, %s, %s) RETURNING *;",
+        (area.name, area.city, area.province),
     )
     result = cursor.fetchone()
     db.commit()

@@ -3,7 +3,7 @@ from app.schemas.donation import DonationCreate, DonationRead
 from app.db.database import get_db
 from app.schemas.enums import DonationSource, RequestStatus
 
-import pymssql
+import psycopg2
 
 
 router = APIRouter(prefix="/donations", tags=["Donations"])
@@ -11,7 +11,7 @@ router = APIRouter(prefix="/donations", tags=["Donations"])
 
 @router.get("/", response_model=list[DonationRead])
 def list_donations(db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute("SELECT * FROM donation;")
     rows = cursor.fetchall()
     return rows
@@ -19,7 +19,7 @@ def list_donations(db=Depends(get_db)):
 
 @router.get("/{donation_id}", response_model=DonationRead)
 def get_donation(donation_id: int, db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute("SELECT * FROM donation WHERE donation_id = %s;", (donation_id,))
     row = cursor.fetchone()
     if not row:
@@ -29,12 +29,12 @@ def get_donation(donation_id: int, db=Depends(get_db)):
 
 @router.post("/", response_model=DonationRead)
 def create_donation(donation: DonationCreate, db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     
     # 1. Enforce the 56-day rule
     cursor.execute(
         """
-        SELECT DATEDIFF(day, MAX(date_donated), %s) as days_since
+        SELECT (%s - MAX(date_donated)) as days_since
         FROM donation
         WHERE donor_id = %s;
         """,
@@ -50,9 +50,10 @@ def create_donation(donation: DonationCreate, db=Depends(get_db)):
 
     # 2. Insert the donation
     cursor.execute(
-        "INSERT INTO donation (donor_id, request_id, camp_id, donation_source, date_donated, units, status) OUTPUT INSERTED.* VALUES (%s, %s, %s, %s, %s, %s, %s);",
+        "INSERT INTO donation (donor_id, blood_type, request_id, camp_id, donation_source, date_donated, units, status) VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING *;",
         (
             donation.donor_id,
+            donation.blood_type,
             donation.request_id,
             donation.camp_id,
             donation.donation_source,

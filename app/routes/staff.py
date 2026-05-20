@@ -2,20 +2,20 @@ from fastapi import APIRouter, Depends, HTTPException
 from app.schemas.staff import StaffCreate, StaffRead
 from app.db.database import get_db
 
-import pymssql
+import psycopg2
 
 router = APIRouter(prefix="/staff", tags=["Staff"])
 
 @router.get("/", response_model=list[StaffRead])
 def list_staff(db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute("SELECT * FROM staff;")
     rows = cursor.fetchall()
     return rows
 
 @router.get("/{staff_id}", response_model=StaffRead)
 def get_staff(staff_id: int, db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     cursor.execute("SELECT * FROM staff WHERE staff_id = %s;", (staff_id,))
     row = cursor.fetchone()
     if not row:
@@ -24,15 +24,15 @@ def get_staff(staff_id: int, db=Depends(get_db)):
 
 @router.post("/", response_model=StaffRead)
 def create_staff(staff: StaffCreate, db=Depends(get_db)):
-    cursor = db.cursor(as_dict=True)
+    cursor = db.cursor()
     try:
         cursor.execute(
-            "INSERT INTO staff (name, designation, phone_number) OUTPUT INSERTED.* VALUES (%s, %s, %s);",
+            "INSERT INTO staff (name, designation, phone_number) VALUES (%s, %s, %s) RETURNING *;",
             (staff.name, staff.designation, staff.phone_number),
         )
         result = cursor.fetchone()
         db.commit()
         return result
-    except pymssql.IntegrityError:
+    except psycopg2.IntegrityError:
         db.rollback()
         raise HTTPException(status_code=400, detail="Staff phone number must be unique")
