@@ -1,91 +1,93 @@
-IF OBJECT_ID('area', 'U') IS NULL
+IF OBJECT_ID(N'dbo.area', N'U') IS NULL
 BEGIN
-    CREATE TABLE area (
-        area_id int IDENTITY(1,1) PRIMARY KEY NOT NULL,
-        name varchar(100) NOT NULL
+    CREATE TABLE dbo.area (
+        area_id INT IDENTITY(1,1) PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        city VARCHAR(100) NOT NULL,
+        province VARCHAR(50) NOT NULL CHECK (province IN ('Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Gilgit-Baltistan', 'Azad Jammu & Kashmir', 'Islamabad Capital Territory'))
     );
 END;
+GO
 
-IF OBJECT_ID('staff', 'U') IS NULL
+IF OBJECT_ID(N'dbo.staff', N'U') IS NULL
 BEGIN
-    CREATE TABLE staff (
-        staff_id int IDENTITY(1,1) PRIMARY KEY NOT NULL,
-        name varchar(100) NOT NULL,
-        designation varchar(50) NOT NULL,
-        phone_number varchar(15) NOT NULL UNIQUE
+    CREATE TABLE dbo.staff (
+        staff_id INT IDENTITY(1,1) PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        designation VARCHAR(50) NOT NULL,
+        phone_number VARCHAR(15) NOT NULL UNIQUE
     );
 END;
+GO
 
-IF OBJECT_ID('donor', 'U') IS NULL
+IF OBJECT_ID(N'dbo.donor', N'U') IS NULL
 BEGIN
-    CREATE TABLE donor (
-        donor_id int IDENTITY(1,1) PRIMARY KEY NOT NULL,
-        name varchar(100) NOT NULL,
-        blood_type varchar(5) NOT NULL,
-        cnic varchar(20) NOT NULL UNIQUE,
-        age int NOT NULL,
-        gender varchar(10) NOT NULL,
-        phone_number varchar(15) NOT NULL UNIQUE,
-        area_id int NOT NULL,
-        FOREIGN KEY (area_id) REFERENCES area(area_id)
+    CREATE TABLE dbo.donor (
+        donor_id INT IDENTITY(1,1) PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        blood_type VARCHAR(5) NOT NULL CHECK (blood_type IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')),
+        cnic CHAR(13) NOT NULL UNIQUE,
+        date_of_birth DATE NOT NULL,
+        gender VARCHAR(10) NOT NULL CHECK (gender IN ('Male', 'Female', 'Other')),
+        phone_number VARCHAR(15) NOT NULL UNIQUE,
+        area_id INT NOT NULL REFERENCES dbo.area(area_id)
     );
 END;
+GO
 
-IF OBJECT_ID('recipient', 'U') IS NULL
+IF OBJECT_ID(N'dbo.recipient', N'U') IS NULL
 BEGIN
-    CREATE TABLE recipient (
-        recipient_id int IDENTITY(1,1) PRIMARY KEY NOT NULL,
-        name varchar(100) NOT NULL,
-        blood_type varchar(5) NOT NULL,
-        cnic varchar(20) NOT NULL UNIQUE,
-        age int NOT NULL,
-        gender varchar(10) NOT NULL,
-        phone_number varchar(15) NOT NULL UNIQUE,
-        area_id int NOT NULL,
-        FOREIGN KEY (area_id) REFERENCES area(area_id)
+    CREATE TABLE dbo.recipient (
+        recipient_id INT IDENTITY(1,1) PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        blood_type VARCHAR(5) NOT NULL CHECK (blood_type IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')),
+        cnic CHAR(13) NOT NULL UNIQUE,
+        date_of_birth DATE NOT NULL,
+        gender VARCHAR(10) NOT NULL CHECK (gender IN ('Male', 'Female', 'Other')),
+        phone_number VARCHAR(15) NOT NULL UNIQUE,
+        area_id INT NOT NULL REFERENCES dbo.area(area_id)
     );
 END;
+GO
 
-IF OBJECT_ID('blood_request', 'U') IS NULL
+IF OBJECT_ID(N'dbo.blood_request', N'U') IS NULL
 BEGIN
-    CREATE TABLE blood_request (
-        request_id int IDENTITY(1,1) PRIMARY KEY NOT NULL,
-        recipient_id int NOT NULL,
-        blood_type varchar(5) NOT NULL,
-        date_requested date NOT NULL,
-        urgency varchar(20) NOT NULL,
-        units int NOT NULL,
-        status varchar(20) NOT NULL,
-        FOREIGN KEY (recipient_id) REFERENCES recipient (recipient_id)
+    CREATE TABLE dbo.blood_request (
+        request_id INT IDENTITY(1,1) PRIMARY KEY,
+        recipient_id INT NOT NULL REFERENCES dbo.recipient(recipient_id),
+        date_requested DATE NOT NULL,
+        urgency VARCHAR(20) NOT NULL CHECK (urgency IN ('Normal', 'Urgent', 'Critical')),
+        units INT NOT NULL,
+        status VARCHAR(20) NOT NULL CHECK (status IN ('Pending', 'Fulfilled', 'Cancelled'))
     );
 END;
+GO
 
-IF OBJECT_ID('blood_camp', 'U') IS NULL
+IF OBJECT_ID(N'dbo.blood_camp', N'U') IS NULL
 BEGIN
-    CREATE TABLE blood_camp (
-        camp_id int IDENTITY(1,1) PRIMARY KEY NOT NULL,
-        name varchar(100) NOT NULL,
-        date date NOT NULL,
-        area_id int NOT NULL,
-        manager_id int NOT NULL,
-        FOREIGN KEY (area_id) REFERENCES area(area_id),
-        FOREIGN KEY (manager_id) REFERENCES staff(staff_id)
+    CREATE TABLE dbo.blood_camp (
+        camp_id INT IDENTITY(1,1) PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        date DATE NOT NULL,
+        area_id INT NOT NULL REFERENCES dbo.area(area_id),
+        manager_id INT NOT NULL REFERENCES dbo.staff(staff_id)
     );
 END;
+GO
 
-IF OBJECT_ID('donation', 'U') IS NULL
+IF OBJECT_ID(N'dbo.donation', N'U') IS NULL
 BEGIN
-    CREATE TABLE donation (
-        donation_id int IDENTITY(1,1) PRIMARY KEY NOT NULL,
-        donor_id int NOT NULL,
-        request_id int,
-        camp_id int,
-        donation_source varchar(10) NOT NULL,
-        date_donated date NOT NULL,
-        units int NOT NULL,
-        status varchar(20) NOT NULL,
-        FOREIGN KEY (donor_id) REFERENCES donor (donor_id),
-        FOREIGN KEY (request_id) REFERENCES blood_request (request_id),
-        FOREIGN KEY (camp_id) REFERENCES blood_camp (camp_id)
+    CREATE TABLE dbo.donation (
+        donation_id INT IDENTITY(1,1) PRIMARY KEY,
+        donor_id INT NOT NULL REFERENCES dbo.donor(donor_id),
+        blood_type VARCHAR(5) NOT NULL CHECK (blood_type IN ('A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-')),
+        request_id INT NULL REFERENCES dbo.blood_request(request_id),
+        camp_id INT NULL REFERENCES dbo.blood_camp(camp_id),
+        donation_source VARCHAR(10) NOT NULL CHECK (donation_source IN ('Camp', 'Request')),
+        status VARCHAR(20) NOT NULL CHECK (status IN ('Completed', 'Pending', 'Cancelled')),
+        date_donated DATE NOT NULL,
+        units INT NOT NULL,
+        CONSTRAINT chk_donation_source CHECK ((donation_source = 'Camp' AND camp_id IS NOT NULL AND request_id IS NULL) OR (donation_source = 'Request' AND request_id IS NOT NULL AND camp_id IS NULL))
     );
 END;
+GO
